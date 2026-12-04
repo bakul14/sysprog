@@ -33,7 +33,7 @@ static inline bool stream_send_(const int fd, const uint8_t *const data, const s
     {.iov_base = (void *)data, .iov_len = len},
   };
 
-  const ssize_t written = writev(fd, parts, 2);
+  const ssize_t written = writev(fd, parts, sizeof(parts) / sizeof(parts[0U]));
 
   return written == (ssize_t)(sizeof(prefix) + len);
 }

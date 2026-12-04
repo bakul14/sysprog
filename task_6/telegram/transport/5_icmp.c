@@ -35,8 +35,9 @@ static uint16_t checksum_(const uint8_t *const data, const size_t len)
 
     sum += high | low;
   }
-  while (sum > 0xFFFFU) {
-    sum = (sum & 0xFFFFU) + (sum >> 16U);
+
+  while (sum > UINT16_MAX) {
+    sum = (sum & UINT16_MAX) + (sum >> 16U);
   }
 
   return htons((uint16_t)~sum);

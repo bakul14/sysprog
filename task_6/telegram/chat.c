@@ -80,7 +80,9 @@ static void loop_(Transport_t *const transport, const Cipher_t *const cipher)
   bool ok = true;
 
   while (ok) {
-    const bool ready         = (poll(fds, 2U, -1) > 0);
+    constexpr int k_poll_wait_forever = -1;
+
+    const bool ready         = (poll(fds, sizeof(fds) / sizeof(fds[0U]), k_poll_wait_forever) > 0);
     const bool frame_arrived = ready && (0 != fds[0U].revents);
     const bool input_arrived = ready && !frame_arrived;
 

@@ -1,16 +1,18 @@
+#include <openssl/aes.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/rand.h>
+#include <openssl/sha.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-constexpr int k_iv_size = 16;
+constexpr int k_iv_size = AES_BLOCK_SIZE;
 
 typedef struct Aes {
-  uint8_t key[32U];
+  uint8_t key[SHA256_DIGEST_LENGTH];
 } Aes_t;
 
 static bool check_(const bool ok, const char *const what)
