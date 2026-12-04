@@ -1,0 +1,49 @@
+#pragma once
+
+#include "chat.h"
+
+constexpr char k_tg_help_message[] =
+  "Usage:\n"
+  "    telegram <transport> <cipher> -k <key> [-l <local> -r <remote>] [-a <ipv4>]\n"
+  "\n"
+  "    transport:  --pipe | --fifo | --tcp | --udp | --icmp\n"
+  "    cipher:     --xor | --aes\n"
+  "    -k, --key       passphrase, the same for both peers\n"
+  "    -l, --local     own end:  fifo file to read, tcp/udp port, icmp echo identifier\n"
+  "    -r, --remote    peer end: fifo file to write, tcp/udp port, icmp echo identifier\n"
+  "    -a, --address   IPv4 of the peer for tcp/udp/icmp, default: 127.0.0.1\n"
+  "\n"
+  "Examples, both peers are equal, start them in two terminals in any order:\n"
+  "    pipe, forked child echoes each message back, no second terminal:\n"
+  "        ./telegram --pipe --aes -k secret\n"
+  "\n"
+  "    fifo:\n"
+  "        ./telegram --fifo --aes -k secret -l /tmp/a -r /tmp/b\n"
+  "        ./telegram --fifo --aes -k secret -l /tmp/b -r /tmp/a\n"
+  "\n"
+  "    tcp:\n"
+  "        ./telegram --tcp --xor -k secret -l 5001 -r 5002\n"
+  "        ./telegram --tcp --xor -k secret -l 5002 -r 5001\n"
+  "\n"
+  "    udp:\n"
+  "        ./telegram --udp --aes -k secret -l 5001 -r 5002\n"
+  "        ./telegram --udp --aes -k secret -l 5002 -r 5001\n"
+  "\n"
+  "    icmp, raw socket needs root:\n"
+  "        sudo ./telegram --icmp --aes -k secret -l 1 -r 2\n"
+  "        sudo ./telegram --icmp --aes -k secret -l 2 -r 1\n"
+  "\n"
+  "    another machine: add -a <its IPv4> on both sides\n";
+
+/**
+ * @brief Fill config from command line.
+ *
+ * @param[in]  argc    Argument count from main().
+ * @param[in]  argv    Arguments from main().
+ * @param[out] config  Parsed config.
+ *
+ * @return Config validity.
+ * @retval true   Config is valid.
+ * @retval false  Config is invalid.
+ */
+[[nodiscard]] bool options_parse(const int argc, char *argv[], ChatConfig_t *const config);
