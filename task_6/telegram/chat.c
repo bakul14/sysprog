@@ -52,7 +52,7 @@ static bool process_frame_(Transport_t *const transport, const Cipher_t *const c
 
   fflush(stdout);
 
-  return peer_gone;
+  return !peer_gone;
 }
 
 static bool process_input_(Transport_t *const transport, const Cipher_t *const cipher, const int fd)
