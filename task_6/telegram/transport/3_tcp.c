@@ -15,7 +15,7 @@ typedef struct Tcp {
   int fd;
 } Tcp_t;
 
-static int accept_(const uint16_t port)
+static int wait_for_peer_(const uint16_t port)
 {
   const struct sockaddr_in addr = {
     .sin_family = AF_INET,
@@ -27,11 +27,13 @@ static int accept_(const uint16_t port)
 
   const int on = 1;
 
+  constexpr int k_pending_peers_max = 1;
+
   // clang-format off
   const bool listening = check_(listener >= 0,                                                           "cannot create tcp listening socket")
                          && check_(0 == setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)), "cannot allow reuse of tcp listening port")
                          && check_(0 == bind(listener, (const struct sockaddr *)&addr, sizeof(addr)),    "cannot bind tcp listening socket to own port")
-                         && check_(0 == listen(listener, 1),                                             "cannot listen for tcp peer");
+                         && check_(0 == listen(listener, k_pending_peers_max),                           "cannot listen for tcp peer");
   // clang-format on
 
   const int fd = listening ? accept(listener, nullptr, nullptr) : -1;
@@ -73,7 +75,7 @@ void *tcp_transport_init(const TransportConfig_t *const config)
 
   if (socket_ok && !peer_listening) {
     close(fd);
-    fd = accept_((uint16_t)strtoul(config->local, nullptr, 10));
+    fd = wait_for_peer_((uint16_t)strtoul(config->local, nullptr, 10));
   }
 
   const bool ok = (fd >= 0);
