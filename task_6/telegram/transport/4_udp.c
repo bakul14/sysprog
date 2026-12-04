@@ -28,6 +28,7 @@ void *udp_transport_init(const TransportConfig_t *const config)
   const struct sockaddr_in own = {
     .sin_family = AF_INET,
     .sin_port   = htons((uint16_t)strtoul(config->local, nullptr, 10)),
+    .sin_addr   = {.s_addr = htonl(INADDR_ANY)},
   };
 
   struct sockaddr_in peer = {
@@ -40,7 +41,7 @@ void *udp_transport_init(const TransportConfig_t *const config)
   const bool allocated = check_(nullptr != self, "memory allocation failed in udp transport");
 
   if (allocated) {
-    self->fd = socket(AF_INET, SOCK_DGRAM, 0);
+    self->fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   }
 
   // clang-format off

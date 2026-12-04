@@ -17,9 +17,13 @@ typedef struct Tcp {
 
 static int accept_(const uint16_t port)
 {
-  const struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(port)};
+  const struct sockaddr_in addr = {
+    .sin_family = AF_INET,
+    .sin_port   = htons(port),
+    .sin_addr   = {.s_addr = htonl(INADDR_ANY)},
+  };
 
-  const int listener = socket(AF_INET, SOCK_STREAM, 0);
+  const int listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 
   const int on = 1;
 
@@ -61,7 +65,7 @@ void *tcp_transport_init(const TransportConfig_t *const config)
   // clang-format off
   const bool socket_ok = check_(nullptr != self,                                "memory allocation failed in tcp transport")
                          && ipv4_(config->address, &peer.sin_addr)
-                         && check_((fd = socket(AF_INET, SOCK_STREAM, 0)) >= 0, "cannot create tcp socket");
+                         && check_((fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)) >= 0, "cannot create tcp socket");
   // clang-format on
 
   const bool peer_listening =
