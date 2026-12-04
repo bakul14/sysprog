@@ -33,12 +33,9 @@ static bool process_frame_(Transport_t *const transport, const Cipher_t *const c
 
   const ssize_t frame_len = transport_recv(transport, frame);
 
-  const bool peer_gone = (frame_len < 0);
-  const bool received  = (frame_len > 0);
+  const bool received = (frame_len > 0);
   const bool decrypted =
     (frame_len > 0) && cipher_decrypt(cipher, frame, (size_t)frame_len, message, &len);
-
-  const bool ok = !peer_gone;
 
   if (decrypted) {
     printf("< %.*s\n", (int)len, (const char *)message);
@@ -48,13 +45,15 @@ static bool process_frame_(Transport_t *const transport, const Cipher_t *const c
     /* No actions otherwise */
   }
 
-  if (!ok) {
+  const bool peer_gone = (frame_len < 0);
+
+  if (peer_gone) {
     printf("* peer has left\n");
   }
 
   fflush(stdout);
 
-  return ok;
+  return peer_gone;
 }
 
 static bool process_input_(Transport_t *const transport, const Cipher_t *const cipher, const int fd)
