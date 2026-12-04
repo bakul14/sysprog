@@ -18,8 +18,7 @@ static bool apply_(
 {
   for (size_t i = 0U; i < in_len; ++i) {
     const uint8_t key_byte = self->secret[i % self->secret_len];
-
-    out[i] = in[i] ^ key_byte;
+    out[i]                 = in[i] ^ key_byte;
   }
 
   *out_len = in_len;
