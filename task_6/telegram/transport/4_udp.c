@@ -29,6 +29,7 @@ void *udp_transport_init(const TransportConfig_t *const config)
     .sin_family = AF_INET,
     .sin_port   = htons((uint16_t)strtoul(config->local, nullptr, 10)),
   };
+
   struct sockaddr_in peer = {
     .sin_family = AF_INET,
     .sin_port   = htons((uint16_t)strtoul(config->remote, nullptr, 10)),
