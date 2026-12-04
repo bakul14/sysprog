@@ -4,8 +4,8 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 #include <sys/types.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
 static_assert(k_transport_frame_max <= UINT16_MAX, "frame length must fit the be16 prefix");
@@ -25,15 +25,17 @@ static inline bool stream_send_(const int fd, const uint8_t *const data, const s
 {
   const uint8_t len_high = (uint8_t)(len >> 8U);
   const uint8_t len_low  = (uint8_t)len;
-  const size_t frame_len = 2U + len;
 
-  uint8_t frame[2U + k_transport_frame_max] = {len_high, len_low};
+  uint8_t prefix[2U] = {len_high, len_low};
 
-  memcpy(&frame[2U], data, len);
+  const struct iovec parts[] = {
+    {.iov_base = &prefix[0U], .iov_len = sizeof(prefix)},
+    {.iov_base = (void *)data, .iov_len = len},
+  };
 
-  const ssize_t written = write(fd, frame, frame_len);
+  const ssize_t written = writev(fd, parts, 2);
 
-  return written == (ssize_t)frame_len;
+  return written == (ssize_t)(sizeof(prefix) + len);
 }
 
 /**
