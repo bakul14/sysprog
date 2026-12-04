@@ -49,7 +49,7 @@ static bool run_(
   return ok;
 }
 
-void *aes_cipher_init(const char *const key)
+bool aes_cipher_init(void **const ctx, const char *const key)
 {
   Aes_t *self = malloc(sizeof(Aes_t));
 
@@ -73,7 +73,9 @@ void *aes_cipher_init(const char *const key)
     self = nullptr;
   }
 
-  return self;
+  *ctx = self;
+
+  return full_key;
 }
 
 void aes_cipher_deinit(void *const ctx)

@@ -27,17 +27,21 @@ static bool apply_(
   return true;
 }
 
-void *xor_cipher_init(const char *const key)
+bool xor_cipher_init(void **const ctx, const char *const key)
 {
   Xor_t *const self = malloc(sizeof(Xor_t));
 
-  if (nullptr != self) {
+  const bool ok = (nullptr != self);
+
+  if (ok) {
     *self = (Xor_t){.secret = (const uint8_t *)key, .secret_len = strlen(key)};
   } else {
     perror("memory allocation failed in xor cipher");
   }
 
-  return self;
+  *ctx = self;
+
+  return ok;
 }
 
 void xor_cipher_deinit(void *const ctx)

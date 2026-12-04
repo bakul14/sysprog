@@ -17,6 +17,7 @@ bool options_parse(const int argc, char *argv[], ChatConfig_t *const config)
     {"icmp", no_argument, &transport_type, TRANSPORT_TYPE_ICMP},
     {"xor", no_argument, &cipher_type, CIPHER_TYPE_XOR},
     {"aes", no_argument, &cipher_type, CIPHER_TYPE_AES},
+    {"plain", no_argument, &cipher_type, CIPHER_TYPE_PLAIN},
     {"key", required_argument, nullptr, 'k'},
     {"local", required_argument, nullptr, 'l'},
     {"remote", required_argument, nullptr, 'r'},
@@ -45,6 +46,7 @@ bool options_parse(const int argc, char *argv[], ChatConfig_t *const config)
   const bool no_extra_args    = (optind == argc);
   const bool transport_chosen = (TRANSPORT_TYPE_NOT_SET != config->transport_type);
   const bool cipher_chosen    = (CIPHER_TYPE_NOT_SET != config->cipher_type);
+  const bool is_plain         = (CIPHER_TYPE_PLAIN == config->cipher_type);
   const bool key_given        = (nullptr != config->key);
   const bool is_pipe          = (TRANSPORT_TYPE_PIPE == config->transport_type);
   const bool ends_given =
@@ -54,6 +56,6 @@ bool options_parse(const int argc, char *argv[], ChatConfig_t *const config)
          && no_extra_args
          && transport_chosen
          && cipher_chosen
-         && key_given
+         && (is_plain || key_given)
          && (is_pipe || ends_given);
 }

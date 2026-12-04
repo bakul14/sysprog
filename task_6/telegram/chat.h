@@ -17,7 +17,7 @@ typedef struct ChatConfig {
  *
  * @return Exit status code from <sysexits.h>.
  * @retval EX_OK           Input ended (Ctrl-D) or peer left.
- * @retval EX_USAGE        No transport, no cipher or empty key. Nothing opened.
+ * @retval EX_USAGE        No transport, no cipher or no key for xor/aes. Nothing opened.
  * @retval EX_SOFTWARE     Cipher setup failed with valid config (OpenSSL error).
  * @retval EX_UNAVAILABLE  Transport setup failed: pipe/fifo/socket/connect error.
  */

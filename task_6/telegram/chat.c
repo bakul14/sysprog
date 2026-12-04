@@ -97,8 +97,9 @@ int terminal_chat_run(const ChatConfig_t *const config)
 
   const bool transport_chosen = (TRANSPORT_TYPE_NOT_SET != config->transport_type);
   const bool cipher_chosen    = (CIPHER_TYPE_NOT_SET != config->cipher_type);
+  const bool is_plain         = (CIPHER_TYPE_PLAIN == config->cipher_type);
   const bool key_given        = (nullptr != config->key) && ('\0' != *config->key);
-  const bool config_ok        = transport_chosen && cipher_chosen && key_given;
+  const bool config_ok        = transport_chosen && cipher_chosen && (is_plain || key_given);
 
   Cipher_t *const cipher = config_ok ? cipher_init(config->cipher_type, config->key) : nullptr;
   const bool cipher_ok   = (nullptr != cipher);

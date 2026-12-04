@@ -11,6 +11,7 @@ typedef enum CipherType
   CIPHER_TYPE_NOT_SET = 0,
   CIPHER_TYPE_XOR     = 1,
   CIPHER_TYPE_AES     = 2,
+  CIPHER_TYPE_PLAIN   = 3,
 } CipherType_t;
 
 typedef struct Cipher Cipher_t;
@@ -19,10 +20,10 @@ typedef struct Cipher Cipher_t;
  * @brief Create cipher.
  *
  * @param[in] type  Cipher type.
- * @param[in] key   Passphrase, not empty. Must outlive cipher.
+ * @param[in] key   Passphrase, not empty for xor/aes, ignored for plain. Must outlive cipher.
  *
  * @return Cipher to be released with cipher_deinit().
- * @retval nullptr  Unknown type, empty key or no memory.
+ * @retval nullptr  Unknown type, no key for xor/aes or no memory.
  */
 [[nodiscard]] Cipher_t *cipher_init(const CipherType_t type, const char *const key);
 

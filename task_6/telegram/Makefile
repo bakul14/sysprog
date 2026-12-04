@@ -17,6 +17,7 @@ CRYPTO_LIBS   = $(shell pkg-config --libs libcrypto)
 SOURCES = \
 	crypto/1_xor.c \
 	crypto/2_aes.c \
+	crypto/3_plain.c \
 	crypto/cipher.c \
 	transport/1_pipe.c \
 	transport/2_fifo.c \
