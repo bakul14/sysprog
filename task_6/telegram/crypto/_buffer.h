@@ -22,20 +22,18 @@ typedef struct Buffer {
  */
 static inline bool buffer_reserve_(Buffer_t *const self, const size_t size)
 {
-  const bool enough    = (size <= self->size);
-  uint8_t *const grown = enough ? nullptr : realloc(self->data, size);
-  const bool grew      = (nullptr != grown);
+  if (size > self->size) {
+    void *const allocated = realloc(self->data, size);
 
-  if (grew) {
-    self->data = grown;
-    self->size = size;
-  } else if (!enough) {
-    perror("memory allocation failed in cipher buffer");
-  } else {
-    /* No actions otherwise */
+    if (nullptr != allocated) {
+      self->data = allocated;
+      self->size = size;
+    } else {
+      perror("memory allocation failed in cipher buffer");
+    }
   }
 
-  return enough || grew;
+  return (size <= self->size);
 }
 
 /**
