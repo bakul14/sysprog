@@ -82,7 +82,10 @@ bool aes_cipher_init(void **const ctx, const char *const key)
 
 void aes_cipher_deinit(void *const ctx)
 {
-  free(ctx);
+  if (nullptr != ctx) {
+    OPENSSL_cleanse(ctx, sizeof(Aes_t));
+    free(ctx);
+  }
 }
 
 bool aes_cipher_encrypt(
