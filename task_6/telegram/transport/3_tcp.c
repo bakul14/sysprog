@@ -65,7 +65,7 @@ void *tcp_transport_init(const TransportConfig_t *const config)
   int fd = -1;
 
   // clang-format off
-  const bool socket_ok = check_(nullptr != self,                                "memory allocation failed in tcp transport")
+  const bool socket_ok = check_(nullptr != self, "memory allocation failed in tcp transport")
                          && ipv4_(config->address, &peer.sin_addr)
                          && check_((fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)) >= 0, "cannot create tcp socket");
   // clang-format on
