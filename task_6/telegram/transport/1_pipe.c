@@ -50,13 +50,13 @@ void *pipe_transport_init(const TransportConfig_t *const config)
 
   Pipe_t *self = malloc(sizeof(Pipe_t));
 
-  int down[2] = {-1, -1};
-  int up[2]   = {-1, -1};
+  int downlink[2] = {-1, -1};
+  int uplink[2]   = {-1, -1};
 
   // clang-format off
   const bool ok = check_(nullptr != self,                "memory allocation failed in pipe transport")
-                  && check_(0 == pipe(down),             "cannot create pipe from parent to child")
-                  && check_(0 == pipe(up),               "cannot create pipe from child to parent")
+                  && check_(0 == pipe(downlink),         "cannot create pipe from parent to child")
+                  && check_(0 == pipe(uplink),           "cannot create pipe from child to parent")
                   && check_((self->child = fork()) >= 0, "cannot fork echo child for pipe transport");
   // clang-format on
 
@@ -64,17 +64,17 @@ void *pipe_transport_init(const TransportConfig_t *const config)
   const bool child  = ok && (0 == self->child);
 
   if (ok) {
-    self->rx_fd = parent ? up[0] : down[0];
-    self->tx_fd = parent ? down[1] : up[1];
+    self->rx_fd = parent ? uplink[0] : downlink[0];
+    self->tx_fd = parent ? downlink[1] : uplink[1];
 
-    close(parent ? up[1] : down[1]);
-    close(parent ? down[0] : up[0]);
+    close(parent ? uplink[1] : downlink[1]);
+    close(parent ? downlink[0] : uplink[0]);
 
   } else {
-    close(down[0]);
-    close(down[1]);
-    close(up[0]);
-    close(up[1]);
+    close(downlink[0]);
+    close(downlink[1]);
+    close(uplink[0]);
+    close(uplink[1]);
     free(self);
     self = nullptr;
   }
