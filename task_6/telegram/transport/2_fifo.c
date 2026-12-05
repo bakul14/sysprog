@@ -17,6 +17,7 @@ typedef struct Fifo {
   int rx_fd;
   int tx_fd;
   const char *path;
+  uint8_t frame[k_stream_frame_max];
 } Fifo_t;
 
 static bool make_(const char *const path)
@@ -59,7 +60,9 @@ void *fifo_transport_init(const TransportConfig_t *const config)
   const bool read_first = (strcmp(config->local, config->remote) < 0);
 
   if (allocated) {
-    *self = (Fifo_t){.rx_fd = -1, .tx_fd = -1, .path = config->local};
+    self->rx_fd = -1;
+    self->tx_fd = -1;
+    self->path  = config->local;
   }
 
   const bool made = allocated && make_(config->local) && make_(config->remote);
@@ -91,11 +94,13 @@ bool fifo_transport_send(void *const ctx, const uint8_t *const data, const size_
   return stream_send_(self->tx_fd, data, len);
 }
 
-ssize_t fifo_transport_recv(void *const ctx, uint8_t *const data)
+ssize_t fifo_transport_recv(void *const ctx, const uint8_t **const data)
 {
-  const Fifo_t *const self = ctx;
+  Fifo_t *const self = ctx;
 
-  return stream_recv_(self->rx_fd, data);
+  *data = self->frame;
+
+  return stream_recv_(self->rx_fd, self->frame);
 }
 
 int fifo_transport_fd(const void *const ctx)

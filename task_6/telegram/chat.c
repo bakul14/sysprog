@@ -9,32 +9,32 @@
 #include <sysexits.h>
 #include <unistd.h>
 
-constexpr size_t k_message_max = k_transport_frame_max - k_cipher_overhead;
+constexpr size_t k_message_max = 1024U;
 
 static bool send_(
-  Transport_t *const transport,
+  const Transport_t *const transport,
   const Cipher_t *const cipher,
   const uint8_t *const message,
   const size_t len)
 {
-  uint8_t frame[k_transport_frame_max] = {};
-  size_t frame_len                     = 0U;
+  const uint8_t *frame = nullptr;
+  size_t frame_len     = 0U;
 
-  const bool encrypted = cipher_encrypt(cipher, message, len, frame, &frame_len);
+  const bool encrypted = cipher_encrypt(cipher, message, len, &frame, &frame_len);
 
   return encrypted && transport_send(transport, frame, frame_len);
 }
 
-static bool process_frame_(Transport_t *const transport, const Cipher_t *const cipher)
+static bool process_frame_(const Transport_t *const transport, const Cipher_t *const cipher)
 {
-  uint8_t frame[k_transport_frame_max]   = {};
-  uint8_t message[k_transport_frame_max] = {};
-  size_t len                             = 0U;
+  const uint8_t *frame   = nullptr;
+  const uint8_t *message = nullptr;
+  size_t len             = 0U;
 
-  const ssize_t frame_len = transport_recv(transport, frame);
+  const ssize_t frame_len = transport_recv(transport, &frame);
 
   const bool decrypted =
-    (frame_len > 0) && cipher_decrypt(cipher, frame, (size_t)frame_len, message, &len);
+    (frame_len > 0) && cipher_decrypt(cipher, frame, (size_t)frame_len, &message, &len);
 
   if (decrypted) {
     printf("< %.*s\n", (int)len, (const char *)message);
@@ -55,7 +55,8 @@ static bool process_frame_(Transport_t *const transport, const Cipher_t *const c
   return !peer_gone;
 }
 
-static bool process_input_(Transport_t *const transport, const Cipher_t *const cipher, const int fd)
+static bool process_input_(
+  const Transport_t *const transport, const Cipher_t *const cipher, const int fd)
 {
   uint8_t line[k_message_max] = {};
 
@@ -70,7 +71,7 @@ static bool process_input_(Transport_t *const transport, const Cipher_t *const c
   return !input_over && (empty_message || send_(transport, cipher, line, message_len));
 }
 
-static void loop_(Transport_t *const transport, const Cipher_t *const cipher)
+static void loop_(const Transport_t *const transport, const Cipher_t *const cipher)
 {
   struct pollfd fds[] = {
     {.fd = transport_fd(transport), .events = POLLIN},

@@ -14,57 +14,57 @@ void aes_cipher_deinit(void *const ctx);
 void plain_cipher_deinit(void *const ctx);
 
 bool xor_cipher_encrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len);
 bool aes_cipher_encrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len);
 bool plain_cipher_encrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len);
 
 bool xor_cipher_decrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len);
 bool aes_cipher_decrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len);
 bool plain_cipher_decrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len);
 
 struct Cipher {
   void *ctx;
   void (*deinit)(void *const ctx);
   bool (*encrypt)(
-    const void *const ctx,
+    void *const ctx,
     const uint8_t *const in,
     const size_t in_len,
-    uint8_t *const out,
+    const uint8_t **const out,
     size_t *const out_len);
   bool (*decrypt)(
-    const void *const ctx,
+    void *const ctx,
     const uint8_t *const in,
     const size_t in_len,
-    uint8_t *const out,
+    const uint8_t **const out,
     size_t *const out_len);
 };
 
@@ -141,7 +141,7 @@ bool cipher_encrypt(
   const Cipher_t *const self,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len)
 {
   return self->encrypt(self->ctx, in, in_len, out, out_len);
@@ -151,7 +151,7 @@ bool cipher_decrypt(
   const Cipher_t *const self,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len)
 {
   return self->decrypt(self->ctx, in, in_len, out, out_len);

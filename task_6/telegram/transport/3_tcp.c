@@ -13,6 +13,7 @@
 
 typedef struct Tcp {
   int fd;
+  uint8_t frame[k_stream_frame_max];
 } Tcp_t;
 
 static int wait_for_peer_(const uint16_t port)
@@ -97,11 +98,13 @@ bool tcp_transport_send(void *const ctx, const uint8_t *const data, const size_t
   return stream_send_(self->fd, data, len);
 }
 
-ssize_t tcp_transport_recv(void *const ctx, uint8_t *const data)
+ssize_t tcp_transport_recv(void *const ctx, const uint8_t **const data)
 {
-  const Tcp_t *const self = ctx;
+  Tcp_t *const self = ctx;
 
-  return stream_recv_(self->fd, data);
+  *data = self->frame;
+
+  return stream_recv_(self->fd, self->frame);
 }
 
 int tcp_transport_fd(const void *const ctx)

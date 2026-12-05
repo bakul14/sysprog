@@ -1,18 +1,24 @@
-#include <openssl/aes.h>
+#include "_buffer.h"
+
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/rand.h>
-#include <openssl/sha.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-constexpr int k_iv_size = AES_BLOCK_SIZE;
+constexpr size_t k_aes256_key_size = 32;
+constexpr size_t k_gcm_nonce_size  = 12;
+constexpr size_t k_gcm_tag_size    = 16;
+
+constexpr int k_pbkdf2_iterations = 600000;
+constexpr char k_pbkdf2_salt[]    = "sysprog-telegram";
 
 typedef struct Aes {
-  uint8_t key[SHA256_DIGEST_LENGTH];
+  uint8_t key[k_aes256_key_size];
+  Buffer_t out;
 } Aes_t;
 
 static bool check_(const bool ok, const char *const what)
@@ -25,26 +31,68 @@ static bool check_(const bool ok, const char *const what)
   return ok;
 }
 
-static bool run_(
+static bool derive_(const char *const passphrase, uint8_t *const key)
+{
+  const int passphrase_len = (int)strlen(passphrase);
+  const int salt_len       = (int)strlen(k_pbkdf2_salt);
+
+  const int ret = PKCS5_PBKDF2_HMAC(
+    passphrase,
+    passphrase_len,
+    (const unsigned char *)k_pbkdf2_salt,
+    salt_len,
+    k_pbkdf2_iterations,
+    EVP_sha256(),
+    k_aes256_key_size,
+    key);
+
+  return 1 == ret;
+}
+
+static bool gcm_encrypt_(
   const Aes_t *const self,
-  const uint8_t *const iv,
-  const int enc,
-  const uint8_t *const in,
-  const int in_len,
-  uint8_t *const out,
-  size_t *const out_len)
+  const uint8_t *const nonce,
+  const uint8_t *const plaintext,
+  const int plaintext_len,
+  uint8_t *const ciphertext,
+  uint8_t *const tag)
 {
   EVP_CIPHER_CTX *const ctx = EVP_CIPHER_CTX_new();
 
   int update_len = 0;
   int final_len  = 0;
 
-  const bool ok = (nullptr != ctx)
-                  && (1 == EVP_CipherInit_ex(ctx, EVP_aes_256_cbc(), nullptr, self->key, iv, enc))
-                  && (1 == EVP_CipherUpdate(ctx, out, &update_len, in, in_len))
-                  && (1 == EVP_CipherFinal_ex(ctx, &out[update_len], &final_len));
+  const bool ok =
+    (nullptr != ctx)
+    && (1 == EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, self->key, nonce))
+    && (1 == EVP_EncryptUpdate(ctx, ciphertext, &update_len, plaintext, plaintext_len))
+    && (1 == EVP_EncryptFinal_ex(ctx, &ciphertext[update_len], &final_len))
+    && (1 == EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, k_gcm_tag_size, tag));
 
-  *out_len = ok ? (size_t)(update_len + final_len) : 0U;
+  EVP_CIPHER_CTX_free(ctx);
+
+  return ok;
+}
+
+static bool gcm_decrypt_(
+  const Aes_t *const self,
+  const uint8_t *const nonce,
+  const uint8_t *const ciphertext,
+  const int ciphertext_len,
+  const uint8_t *const tag,
+  uint8_t *const plaintext)
+{
+  EVP_CIPHER_CTX *const ctx = EVP_CIPHER_CTX_new();
+
+  int update_len = 0;
+  int final_len  = 0;
+
+  const bool ok =
+    (nullptr != ctx)
+    && (1 == EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr, self->key, nonce))
+    && (1 == EVP_DecryptUpdate(ctx, plaintext, &update_len, ciphertext, ciphertext_len))
+    && (1 == EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, k_gcm_tag_size, (void *)tag))
+    && (1 == EVP_DecryptFinal_ex(ctx, &plaintext[update_len], &final_len));
 
   EVP_CIPHER_CTX_free(ctx);
 
@@ -55,83 +103,99 @@ bool aes_cipher_init(void **const ctx, const char *const key)
 {
   Aes_t *self = malloc(sizeof(Aes_t));
 
-  unsigned len = 0U;
-
   const bool allocated = (nullptr != self);
 
-  if (!allocated) {
+  if (allocated) {
+    *self = (Aes_t){};
+  } else {
     perror("memory allocation failed in aes cipher");
   }
 
-  const bool hashed = allocated
-                      && check_(
-                        1 == EVP_Digest(key, strlen(key), self->key, &len, EVP_sha256(), nullptr),
-                        "cannot derive aes key from passphrase");
+  const bool derived =
+    allocated && check_(derive_(key, self->key), "cannot derive aes key from passphrase");
 
-  const bool full_key = hashed && (sizeof(self->key) == len);
-
-  if (!full_key) {
+  if (!derived) {
     free(self);
     self = nullptr;
   }
 
   *ctx = self;
 
-  return full_key;
+  return derived;
 }
 
 void aes_cipher_deinit(void *const ctx)
 {
-  if (nullptr != ctx) {
-    OPENSSL_cleanse(ctx, sizeof(Aes_t));
-    free(ctx);
+  Aes_t *const self = ctx;
+
+  if (nullptr != self) {
+    buffer_release_(&self->out);
+    OPENSSL_cleanse(self, sizeof(Aes_t));
   }
+
+  free(self);
 }
 
 bool aes_cipher_encrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len)
 {
-  const Aes_t *const self = ctx;
+  Aes_t *const self = ctx;
 
-  size_t body_len = 0U;
+  const size_t frame_len = k_gcm_nonce_size + in_len + k_gcm_tag_size;
 
-  uint8_t *const iv   = out;
-  uint8_t *const body = &out[k_iv_size];
+  bool ok = buffer_reserve_(&self->out, frame_len);
 
-  // clang-format off
-  const bool ok = check_(1 == RAND_bytes(iv, k_iv_size),                         "cannot generate random aes iv")
-                  && check_(run_(self, iv, 1, in, (int)in_len, body, &body_len), "cannot encrypt message with aes");
-  // clang-format on
+  if (ok) {
+    uint8_t *const out_nonce      = &self->out.data[0U];
+    uint8_t *const out_ciphertext = &self->out.data[k_gcm_nonce_size];
+    uint8_t *const out_tag        = &self->out.data[k_gcm_nonce_size + in_len];
 
-  *out_len = (size_t)k_iv_size + body_len;
+    // clang-format off
+    ok = check_(1 == RAND_bytes(out_nonce, k_gcm_nonce_size),                               "cannot generate random aes nonce")
+         && check_(gcm_encrypt_(self, out_nonce, in, (int)in_len, out_ciphertext, out_tag), "cannot encrypt message with aes");
+    // clang-format on
+  }
+
+  *out     = ok ? self->out.data : nullptr;
+  *out_len = ok ? frame_len : 0U;
 
   return ok;
 }
 
 bool aes_cipher_decrypt(
-  const void *const ctx,
+  void *const ctx,
   const uint8_t *const in,
   const size_t in_len,
-  uint8_t *const out,
+  const uint8_t **const out,
   size_t *const out_len)
 {
-  const Aes_t *const self = ctx;
+  Aes_t *const self = ctx;
 
-  const uint8_t *const iv   = in;
-  const uint8_t *const body = &in[k_iv_size];
+  const size_t nonce_and_tag_len = k_gcm_nonce_size + k_gcm_tag_size;
 
-  const bool has_body = (in_len > (size_t)k_iv_size);
-  const int body_len  = has_body ? ((int)in_len - k_iv_size) : 0;
+  const bool has_ciphertext   = (in_len > nonce_and_tag_len);
+  const size_t ciphertext_len = has_ciphertext ? (in_len - nonce_and_tag_len) : 0U;
 
-  const bool ok = has_body && run_(self, iv, 0, body, body_len, out, out_len);
+  bool ok = has_ciphertext && buffer_reserve_(&self->out, ciphertext_len);
+
+  if (ok) {
+    const uint8_t *const in_nonce      = &in[0U];
+    const uint8_t *const in_ciphertext = &in[k_gcm_nonce_size];
+    const uint8_t *const in_tag        = &in[k_gcm_nonce_size + ciphertext_len];
+
+    ok = gcm_decrypt_(self, in_nonce, in_ciphertext, (int)ciphertext_len, in_tag, self->out.data);
+  }
 
   if (!ok) {
     ERR_clear_error();
   }
+
+  *out     = ok ? self->out.data : nullptr;
+  *out_len = ok ? ciphertext_len : 0U;
 
   return ok;
 }

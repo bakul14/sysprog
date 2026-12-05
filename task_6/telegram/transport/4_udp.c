@@ -1,9 +1,14 @@
+#define _DEFAULT_SOURCE /* glibc: struct ip, struct udphdr, IP_MAXPACKET with '-std=c23' flag */
+
 #include "_inet.h"
 #include "_utils.h"
 #include "transport.h"
 
 #include <errno.h>
 #include <netinet/in.h>
+#include <netinet/in_systm.h>
+#include <netinet/ip.h>
+#include <netinet/udp.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -11,8 +16,11 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+constexpr size_t k_udp_payload_max = IP_MAXPACKET - sizeof(struct ip) - sizeof(struct udphdr);
+
 typedef struct Udp {
   int fd;
+  uint8_t datagram[k_udp_payload_max];
 } Udp_t;
 
 void udp_transport_deinit(void *const ctx)
@@ -71,11 +79,13 @@ bool udp_transport_send(void *const ctx, const uint8_t *const data, const size_t
   return check_(sent || peer_not_up_yet, "cannot send udp datagram to peer");
 }
 
-ssize_t udp_transport_recv(void *const ctx, uint8_t *const data)
+ssize_t udp_transport_recv(void *const ctx, const uint8_t **const data)
 {
-  const Udp_t *const self = ctx;
+  Udp_t *const self = ctx;
 
-  const ssize_t n = recv(self->fd, data, k_transport_frame_max, 0);
+  *data = self->datagram;
+
+  const ssize_t n = recv(self->fd, self->datagram, sizeof(self->datagram), 0);
 
   const bool peer_not_up_yet = (n < 0) && (ECONNREFUSED == errno);
 

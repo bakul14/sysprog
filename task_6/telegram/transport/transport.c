@@ -24,11 +24,11 @@ bool tcp_transport_send(void *const ctx, const uint8_t *const data, const size_t
 bool udp_transport_send(void *const ctx, const uint8_t *const data, const size_t len);
 bool icmp_transport_send(void *const ctx, const uint8_t *const data, const size_t len);
 
-ssize_t pipe_transport_recv(void *const ctx, uint8_t *const data);
-ssize_t fifo_transport_recv(void *const ctx, uint8_t *const data);
-ssize_t tcp_transport_recv(void *const ctx, uint8_t *const data);
-ssize_t udp_transport_recv(void *const ctx, uint8_t *const data);
-ssize_t icmp_transport_recv(void *const ctx, uint8_t *const data);
+ssize_t pipe_transport_recv(void *const ctx, const uint8_t **const data);
+ssize_t fifo_transport_recv(void *const ctx, const uint8_t **const data);
+ssize_t tcp_transport_recv(void *const ctx, const uint8_t **const data);
+ssize_t udp_transport_recv(void *const ctx, const uint8_t **const data);
+ssize_t icmp_transport_recv(void *const ctx, const uint8_t **const data);
 
 int pipe_transport_fd(const void *const ctx);
 int fifo_transport_fd(const void *const ctx);
@@ -40,7 +40,7 @@ struct Transport {
   void *ctx;
   void (*deinit)(void *const ctx);
   bool (*send)(void *const ctx, const uint8_t *const data, const size_t len);
-  ssize_t (*recv)(void *const ctx, uint8_t *const data);
+  ssize_t (*recv)(void *const ctx, const uint8_t **const data);
   int (*fd)(const void *const ctx);
 };
 
@@ -132,12 +132,12 @@ void transport_deinit(Transport_t *const self)
   free(self);
 }
 
-bool transport_send(Transport_t *const self, const uint8_t *const data, const size_t len)
+bool transport_send(const Transport_t *const self, const uint8_t *const data, const size_t len)
 {
   return self->send(self->ctx, data, len);
 }
 
-ssize_t transport_recv(Transport_t *const self, uint8_t *const data)
+ssize_t transport_recv(const Transport_t *const self, const uint8_t **const data)
 {
   return self->recv(self->ctx, data);
 }

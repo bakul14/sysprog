@@ -10,11 +10,14 @@
 #include <netinet/ip_icmp.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+constexpr size_t k_icmp_payload_max = IP_MAXPACKET - sizeof(struct ip) - ICMP_MINLEN;
 
 typedef struct Icmp {
   int fd;
@@ -22,6 +25,8 @@ typedef struct Icmp {
   uint16_t own_id;
   uint16_t peer_id;
   uint16_t sequence;
+  alignas(struct icmp) uint8_t tx_packet[ICMP_MINLEN + k_icmp_payload_max];
+  alignas(struct ip) uint8_t rx_packet[IP_MAXPACKET];
 } Icmp_t;
 
 static uint16_t checksum_(const uint8_t *const data, const size_t len)
@@ -58,12 +63,11 @@ void *icmp_transport_init(const TransportConfig_t *const config)
   const bool allocated = check_(nullptr != self, "memory allocation failed in icmp transport");
 
   if (allocated) {
-    *self = (Icmp_t){
-      .fd      = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP),
-      .peer    = {.sin_family = AF_INET},
-      .own_id  = (uint16_t)strtoul(config->local, nullptr, 10),
-      .peer_id = (uint16_t)strtoul(config->remote, nullptr, 10),
-    };
+    self->fd       = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+    self->peer     = (struct sockaddr_in){.sin_family = AF_INET};
+    self->own_id   = (uint16_t)strtoul(config->local, nullptr, 10);
+    self->peer_id  = (uint16_t)strtoul(config->remote, nullptr, 10);
+    self->sequence = 0U;
   }
 
   const bool ok = allocated
@@ -82,38 +86,49 @@ bool icmp_transport_send(void *const ctx, const uint8_t *const data, const size_
 {
   Icmp_t *const self = ctx;
 
-  alignas(struct icmp) uint8_t packet[ICMP_MINLEN + k_transport_frame_max] = {};
+  const bool fits = (len <= k_icmp_payload_max);
 
-  struct icmp *const icmp = (struct icmp *)packet;
+  if (!fits) {
+    fprintf(
+      stderr,
+      "cannot send icmp message of %zu bytes: icmp limit is %zu bytes\n",
+      len,
+      k_icmp_payload_max);
+  }
 
-  icmp->icmp_type = ICMP_ECHOREPLY;
-  icmp->icmp_id   = htons(self->own_id);
-  icmp->icmp_seq  = htons(++self->sequence);
-  memcpy(&packet[ICMP_MINLEN], data, len);
-  icmp->icmp_cksum = checksum_(packet, ICMP_MINLEN + len);
+  struct icmp *const icmp = (struct icmp *)self->tx_packet;
 
-  const ssize_t sent = sendto(
-    self->fd,
-    packet,
-    ICMP_MINLEN + len,
-    0,
-    (const struct sockaddr *)&self->peer,
-    sizeof(self->peer));
+  if (fits) {
+    *icmp = (struct icmp){
+      .icmp_type = ICMP_ECHOREPLY,
+      .icmp_id   = htons(self->own_id),
+      .icmp_seq  = htons(++self->sequence),
+    };
+    memcpy(&self->tx_packet[ICMP_MINLEN], data, len);
+    icmp->icmp_cksum = checksum_(self->tx_packet, ICMP_MINLEN + len);
+  }
+
+  const ssize_t sent = fits ? sendto(
+                                self->fd,
+                                self->tx_packet,
+                                ICMP_MINLEN + len,
+                                0,
+                                (const struct sockaddr *)&self->peer,
+                                sizeof(self->peer))
+                            : -1;
 
   return sent >= 0;
 }
 
-ssize_t icmp_transport_recv(void *const ctx, uint8_t *const data)
+ssize_t icmp_transport_recv(void *const ctx, const uint8_t **const data)
 {
-  const Icmp_t *const self = ctx;
+  Icmp_t *const self = ctx;
 
-  alignas(struct ip) uint8_t packet[sizeof(struct ip) + ICMP_MINLEN + k_transport_frame_max] = {};
+  const ssize_t n = recv(self->fd, self->rx_packet, sizeof(self->rx_packet), 0);
 
-  const ssize_t n = recv(self->fd, packet, sizeof(packet), 0);
-
-  const size_t ip_len           = 4U * ((const struct ip *)packet)->ip_hl;
+  const size_t ip_len           = 4U * ((const struct ip *)self->rx_packet)->ip_hl;
   const size_t headers_len      = ip_len + ICMP_MINLEN;
-  const struct icmp *const icmp = (const struct icmp *)&packet[ip_len];
+  const struct icmp *const icmp = (const struct icmp *)&self->rx_packet[ip_len];
 
   const bool socket_failed = (n < 0);
   const bool has_headers   = (n >= (ssize_t)headers_len);
@@ -121,11 +136,9 @@ ssize_t icmp_transport_recv(void *const ctx, uint8_t *const data)
   const bool from_peer     = has_headers && (self->peer_id == ntohs(icmp->icmp_id));
   const bool ours          = is_echo_reply && from_peer;
 
-  const ssize_t len = ours ? (n - (ssize_t)headers_len) : 0;
+  *data = ours ? &self->rx_packet[headers_len] : nullptr;
 
-  if (ours) {
-    memcpy(data, &packet[headers_len], (size_t)len);
-  }
+  const ssize_t len = ours ? (n - (ssize_t)headers_len) : 0;
 
   return socket_failed ? -1 : len;
 }

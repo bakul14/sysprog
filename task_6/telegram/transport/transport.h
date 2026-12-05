@@ -4,8 +4,6 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-constexpr size_t k_transport_frame_max = 2048U;
-
 typedef enum TransportType
 {
   TRANSPORT_TYPE_NOT_SET = 0,
@@ -47,27 +45,27 @@ void transport_deinit(Transport_t *const self);
 /**
  * @brief Send one frame to peer.
  *
- * @param[in,out] self  Transport.
- * @param[in]     data  Frame.
- * @param[in]     len   Frame length, at most k_transport_frame_max.
+ * @param[in] self  Transport.
+ * @param[in] data  Frame.
+ * @param[in] len   Frame length.
  *
  * @return Send result.
  * @retval true   Frame is sent.
  * @retval false  Send failed or peer is gone.
  */
-bool transport_send(Transport_t *const self, const uint8_t *const data, const size_t len);
+bool transport_send(const Transport_t *const self, const uint8_t *const data, const size_t len);
 
 /**
  * @brief Receive one frame from peer.
  *
- * @param[in,out] self  Transport.
- * @param[out]    data  Buffer of k_transport_frame_max bytes.
+ * @param[in]  self  Transport.
+ * @param[out] data  Frame in transport buffer, valid until next receive.
  *
  * @return Frame length.
  * @retval 0   Message is not for us.
  * @retval -1  Peer is gone.
  */
-ssize_t transport_recv(Transport_t *const self, uint8_t *const data);
+ssize_t transport_recv(const Transport_t *const self, const uint8_t **const data);
 
 /**
  * @brief Descriptor to wait on with poll() before transport_recv().

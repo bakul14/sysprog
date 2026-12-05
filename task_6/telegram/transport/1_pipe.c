@@ -13,18 +13,17 @@ typedef struct Pipe {
   int rx_fd;
   int tx_fd;
   pid_t child;
+  uint8_t frame[k_stream_frame_max];
 } Pipe_t;
 
-static void echo_(const Pipe_t *const self)
+static void echo_(Pipe_t *const self)
 {
-  uint8_t frame[k_transport_frame_max] = {};
-
   bool ok = true;
 
   while (ok) {
-    const ssize_t len = stream_recv_(self->rx_fd, frame);
+    const ssize_t len = stream_recv_(self->rx_fd, self->frame);
 
-    ok = (len >= 0) && stream_send_(self->tx_fd, frame, (size_t)len);
+    ok = (len >= 0) && stream_send_(self->tx_fd, self->frame, (size_t)len);
   }
 }
 
@@ -95,11 +94,13 @@ bool pipe_transport_send(void *const ctx, const uint8_t *const data, const size_
   return stream_send_(self->tx_fd, data, len);
 }
 
-ssize_t pipe_transport_recv(void *const ctx, uint8_t *const data)
+ssize_t pipe_transport_recv(void *const ctx, const uint8_t **const data)
 {
-  const Pipe_t *const self = ctx;
+  Pipe_t *const self = ctx;
 
-  return stream_recv_(self->rx_fd, data);
+  *data = self->frame;
+
+  return stream_recv_(self->rx_fd, self->frame);
 }
 
 int pipe_transport_fd(const void *const ctx)
