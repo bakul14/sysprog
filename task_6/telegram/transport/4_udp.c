@@ -68,7 +68,7 @@ bool udp_transport_send(void *const ctx, const uint8_t *const data, const size_t
 
   const bool peer_not_up_yet = !sent && (ECONNREFUSED == errno);
 
-  return sent || peer_not_up_yet;
+  return check_(sent || peer_not_up_yet, "cannot send udp datagram to peer");
 }
 
 ssize_t udp_transport_recv(void *const ctx, uint8_t *const data)
