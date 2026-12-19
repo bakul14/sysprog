@@ -7,7 +7,7 @@ constexpr char k_tg_help_message[] =
   "    telegram <transport> <cipher> [-k <key>] [-l <local> -r <remote>] [-a <ipv4>]\n"
   "\n"
   "    transport:  --pipe | --fifo | --tcp | --udp | --icmp\n"
-  "    cipher:     --plain | --xor | --aes\n"
+  "    cipher:     --plain | --xor | --aes (AES-256-GCM)\n"
   "    -k, --key       passphrase, the same for both peers, not needed for --plain\n"
   "    -l, --local     own end:  fifo file to read, tcp/udp port, icmp echo identifier\n"
   "    -r, --remote    peer end: fifo file to write, tcp/udp port, icmp echo identifier\n"
