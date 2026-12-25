@@ -36,11 +36,8 @@ int main()
                    | std::views::transform([](const NumbersType n) { return n * n; })
                    | std::views::drop(0)
                    | std::views::take(10);
-
   auto pipeline2 = numbers | std::views::drop(3) | std::views::take(10);
-
   auto pipeline3 = numbers | std::views::drop_while([](const int n) { return n <= 5; });
-
   auto pipeline4 = numbers | std::views::reverse;
 
   execute_pipeline(pipeline1);
