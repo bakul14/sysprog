@@ -1,3 +1,4 @@
+#include <cmath>
 #include <iostream>
 #include <ranges>
 #include <vector>
@@ -28,7 +29,7 @@ void execute_pipeline(auto &pipeline)
 
 int main()
 {
-  using NumbersType = int;
+  using NumbersType = float;
 
   const auto numbers = generate_test_data<NumbersType>();
 
@@ -37,13 +38,22 @@ int main()
                    | std::views::drop(0)
                    | std::views::take(10);
   auto pipeline2 = numbers | std::views::drop(3) | std::views::take(10);
-  auto pipeline3 = numbers | std::views::drop_while([](const int n) { return n <= 5; });
+  auto pipeline3 = numbers | std::views::drop_while([](const NumbersType n) { return n <= 5; });
   auto pipeline4 = numbers | std::views::reverse;
+  auto pipeline5 = numbers | std::views::filter([](const NumbersType n) { return n > 4; });
+  auto pipeline6 =
+    numbers | std::views::transform([](const NumbersType n) { return std::sqrt(n); });
+  auto pipeline7 = numbers | std::views::take(4);
+  auto pipeline8 = numbers | std::views::take_while([](const NumbersType n) { return n < 6; });
 
   execute_pipeline(pipeline1);
   execute_pipeline(pipeline2);
   execute_pipeline(pipeline3);
   execute_pipeline(pipeline4);
+  execute_pipeline(pipeline5);
+  execute_pipeline(pipeline6);
+  execute_pipeline(pipeline7);
+  execute_pipeline(pipeline8);
 
   return 0;
 }
