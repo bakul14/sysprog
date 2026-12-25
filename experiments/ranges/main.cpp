@@ -6,7 +6,7 @@ namespace
 {
 
 template <class T>
-std::vector<T> get_test_data(const size_t size = 10U)
+std::vector<T> generate_test_data(const size_t size = 10U)
 {
   std::vector<T> numbers;
   numbers.reserve(size);
@@ -30,7 +30,7 @@ int main()
 {
   using NumbersType = int;
 
-  const auto numbers = get_test_data<NumbersType>();
+  const auto numbers = generate_test_data<NumbersType>();
 
   auto pipeline1 = numbers
                    | std::views::transform([](const NumbersType n) { return n * n; })
