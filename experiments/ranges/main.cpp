@@ -43,8 +43,9 @@ int main()
   auto pipeline5 = numbers | std::views::filter([](const NumbersType n) { return n > 4; });
   auto pipeline6 =
     numbers | std::views::transform([](const NumbersType n) { return std::sqrt(n); });
-  auto pipeline7 = numbers | std::views::take(4);
-  auto pipeline8 = numbers | std::views::take_while([](const NumbersType n) { return n < 6; });
+  auto pipeline7  = numbers | std::views::take(4);
+  auto pipeline8  = numbers | std::views::take_while([](const NumbersType n) { return n < 6; });
+  auto pipeline10 = numbers | std::views::split(7) | std::views::join;
 
   execute_pipeline(pipeline1);
   execute_pipeline(pipeline2);
@@ -54,6 +55,7 @@ int main()
   execute_pipeline(pipeline6);
   execute_pipeline(pipeline7);
   execute_pipeline(pipeline8);
+  execute_pipeline(pipeline10);
 
   return 0;
 }
