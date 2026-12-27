@@ -4,6 +4,8 @@
 #include <tuple>
 #include <vector>
 
+#include "filters.hpp"
+
 namespace
 {
 
@@ -97,6 +99,16 @@ int main()
   execute_pipeline(pipeline12);
   execute_pipeline(pipeline13);
   execute_pipeline(pipeline14);
+
+  FIRFilter<float> filter = {0.25F, 0.5F, 0.3F};
+
+  const auto filtered = filter.process(numbers);
+
+  std::cout << "Input signal: ";
+  execute_pipeline(numbers);
+
+  std::cout << "Filtered signal: ";
+  execute_pipeline(filtered);
 
   return 0;
 }
