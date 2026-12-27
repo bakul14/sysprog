@@ -17,12 +17,25 @@ std::vector<T> generate_test_data(const size_t size = 10U)
   return numbers;
 }
 
+void print_slide_(const auto i, const std::ranges::range auto &val)
+{
+  std::cout << "slide " << i << ": ";
+  for (const auto &elem : val) {
+    std::cout << elem << " ";
+  }
+  std::cout << "\n";
+}
+
 void execute_pipeline(auto &pipeline)
 {
-  for (const auto val : pipeline) {
-    std::cout << val << " ";
+  for (const auto [i, val] : pipeline | std::views::enumerate) {
+    if constexpr (std::ranges::range<decltype(val)>) {
+      print_slide_(i, val);
+    } else {
+      std::cout << val << " ";
+    }
   }
-  std::cout << std::endl;
+  std::cout << "\n";
 }
 
 }  // namespace
@@ -46,6 +59,7 @@ int main()
   auto pipeline7  = numbers | std::views::take(4);
   auto pipeline8  = numbers | std::views::take_while([](const NumbersType n) { return n < 6; });
   auto pipeline10 = numbers | std::views::split(7) | std::views::join;
+  auto pipeline11 = numbers | std::views::slide(4);
 
   execute_pipeline(pipeline1);
   execute_pipeline(pipeline2);
@@ -56,6 +70,7 @@ int main()
   execute_pipeline(pipeline7);
   execute_pipeline(pipeline8);
   execute_pipeline(pipeline10);
+  execute_pipeline(pipeline11);
 
   return 0;
 }
