@@ -1,10 +1,51 @@
 #include <cmath>
 #include <iostream>
 #include <ranges>
+#include <tuple>
 #include <vector>
 
 namespace
 {
+
+void print_value_(const auto &val)
+{
+  std::cout << val << " ";
+}
+
+void print_slide_(const auto i, const std::ranges::range auto &val)
+{
+  std::cout << "slide " << i << ": ";
+
+  for (const auto &elem : val) {
+    print_value_(elem);
+  }
+
+  std::cout << '\n';
+}
+
+void print_zip_(const auto i, const auto &val)
+{
+  std::cout << "zip " << i << ": ";
+
+  std::apply([](const auto &...elems) { (print_value_(elems), ...); }, val);
+
+  std::cout << '\n';
+}
+
+void execute_pipeline(auto &pipeline)
+{
+  for (const auto [i, val] : pipeline | std::views::enumerate) {
+    if constexpr (std::ranges::range<decltype(val)>) {
+      print_slide_(i, val);
+    } else if constexpr (requires { std::tuple_size<decltype(val)>::value; }) {
+      print_zip_(i, val);
+    } else {
+      print_value_(val);
+    }
+  }
+
+  std::cout << '\n';
+}
 
 template <class T>
 std::vector<T> generate_test_data(const size_t size = 10U)
@@ -15,27 +56,6 @@ std::vector<T> generate_test_data(const size_t size = 10U)
     numbers.push_back(i);
   }
   return numbers;
-}
-
-void print_slide_(const auto i, const std::ranges::range auto &val)
-{
-  std::cout << "slide " << i << ": ";
-  for (const auto &elem : val) {
-    std::cout << elem << " ";
-  }
-  std::cout << "\n";
-}
-
-void execute_pipeline(auto &pipeline)
-{
-  for (const auto [i, val] : pipeline | std::views::enumerate) {
-    if constexpr (std::ranges::range<decltype(val)>) {
-      print_slide_(i, val);
-    } else {
-      std::cout << val << " ";
-    }
-  }
-  std::cout << "\n";
 }
 
 }  // namespace
@@ -60,6 +80,9 @@ int main()
   auto pipeline8  = numbers | std::views::take_while([](const NumbersType n) { return n < 6; });
   auto pipeline10 = numbers | std::views::split(7) | std::views::join;
   auto pipeline11 = numbers | std::views::slide(4);
+  auto pipeline12 = numbers | std::views::stride(3);
+  auto pipeline13 = numbers | std::views::drop(2) | std::views::chunk(4);
+  auto pipeline14 = std::views::zip(numbers, numbers | std::views::reverse);
 
   execute_pipeline(pipeline1);
   execute_pipeline(pipeline2);
@@ -71,6 +94,9 @@ int main()
   execute_pipeline(pipeline8);
   execute_pipeline(pipeline10);
   execute_pipeline(pipeline11);
+  execute_pipeline(pipeline12);
+  execute_pipeline(pipeline13);
+  execute_pipeline(pipeline14);
 
   return 0;
 }
