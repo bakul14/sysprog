@@ -1,5 +1,7 @@
 .PHONY: linux clean distclean
 
+CXX = g++-16
+
 TARGET = range
 
 ARGS = \
@@ -9,14 +11,15 @@ ARGS = \
 	-Werror \
 	-Wextra \
 	-Wpedantic \
-	-Wsign-conversion
+	-Wsign-conversion \
+	-Wno-psabi
 
 SOURCES = \
 	main.cpp
 
 linux:
-	bear -- c++ $(ARGS) -c $(SOURCES)
-	c++ $(notdir $(SOURCES:.cpp=.o)) -o $(TARGET)
+	bear -- $(CXX) $(ARGS) -c $(SOURCES)
+	$(CXX) $(notdir $(SOURCES:.cpp=.o)) -o $(TARGET)
 
 clean:
 	rm -f range *.o
